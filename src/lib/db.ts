@@ -24,6 +24,43 @@ const DB_PATH = path.join(process.cwd(), "data", "tft_meta.db");
 const MOCK_PATH = path.join(process.cwd(), "data", "mock", "mock_snapshots.json");
 const I18N_PATH = path.join(process.cwd(), "data", "raw", "i18n_lookup.json");
 const PATCH_NOTES_DIR = path.join(process.cwd(), "data", "patch_notes");
+const SQL_WASM_PATH = path.join(
+  process.cwd(),
+  "node_modules",
+  "sql.js",
+  "dist",
+  "sql-wasm.wasm"
+);
+
+let sqlJsPromise: ReturnType<typeof initSqlJs> | null = null;
+
+function resolveSqlWasmPath(): string {
+  const candidates = [
+    SQL_WASM_PATH,
+    path.resolve("node_modules", "sql.js", "dist", "sql-wasm.wasm"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return SQL_WASM_PATH;
+}
+
+async function getSqlJs() {
+  if (!sqlJsPromise) {
+    const wasmPath = resolveSqlWasmPath();
+    const wasmBuffer = fs.readFileSync(wasmPath);
+    sqlJsPromise = initSqlJs({
+      wasmBinary: new Uint8Array(wasmBuffer),
+      locateFile: () => wasmPath,
+    }).catch((err) => {
+      sqlJsPromise = null;
+      throw err;
+    });
+  }
+  return sqlJsPromise;
+}
 
 function safeParseList(val: unknown): string[] {
   if (Array.isArray(val)) return val.map((x) => String(x));
@@ -302,10 +339,7 @@ async function openSqlDb() {
       "尚未建立本地數據庫 data/tft_meta.db，請先執行 `python scripts/update_all.py`。"
     );
   }
-  const SQL = await initSqlJs({
-    locateFile: (file: string) =>
-      path.join(process.cwd(), "node_modules", "sql.js", "dist", file),
-  });
+  const SQL = await getSqlJs();
   const fileBuffer = fs.readFileSync(DB_PATH);
   return new SQL.Database(fileBuffer);
 }

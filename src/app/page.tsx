@@ -10,7 +10,8 @@ export default async function HomePage() {
 
   try {
     initialData = await loadSqliteMeta();
-  } catch {
+  } catch (err) {
+    console.error("[HomePage] Failed to load SQLite meta:", err);
     initialData = {
       is_mock: false,
       active_date: "",

@@ -5,6 +5,19 @@ import path from "path";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const IS_VERCEL = Boolean(process.env.VERCEL);
+
+function cloudPatreonResponse() {
+  return NextResponse.json({
+    connected: false,
+    has_storage_state: false,
+    tier: null,
+    updated_at: null,
+    message:
+      "Vercel 雲端部署環境為唯讀無頭環境，不支援本機 Chrome Patreon 授權；1–3 條件 Explorer 仍可直接使用。",
+  });
+}
+
 function runPatreonScript(flag: "--status" | "--login" | "--logout", timeoutMs: number) {
   const scriptPath = path.join(process.cwd(), "scripts", "patreon_auth.py");
   return new Promise<NextResponse>((resolve) => {
@@ -53,10 +66,16 @@ function runPatreonScript(flag: "--status" | "--login" | "--logout", timeoutMs: 
 }
 
 export async function GET() {
+  if (IS_VERCEL) {
+    return cloudPatreonResponse();
+  }
   return runPatreonScript("--status", 15_000);
 }
 
 export async function POST(request: NextRequest) {
+  if (IS_VERCEL) {
+    return cloudPatreonResponse();
+  }
   try {
     const body = await request.json().catch(() => ({}));
     const action = body?.action === "logout" ? "--logout" : "--login";

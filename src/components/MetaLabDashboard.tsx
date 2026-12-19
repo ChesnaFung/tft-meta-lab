@@ -168,7 +168,7 @@ export default function MetaLabDashboard({
         );
       } else {
         setStatusToast(
-          "⚠️ 瀏覽器視窗已關閉，尚未偵測到有效 Patreon 訂閱標記。你仍可免費使用 1–3 條件查詢。"
+          `⚠️ ${json.message || "瀏覽器視窗已關閉，尚未偵測到有效 Patreon 訂閱標記。你仍可免費使用 1–3 條件查詢。"}`
         );
       }
     } catch (err: unknown) {
