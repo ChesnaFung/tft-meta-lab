@@ -1,0 +1,73 @@
+name: Update TFT Meta Data
+
+on:
+  # 允許在 GitHub 頁面手動觸發，或由 Vercel /api/refresh 一鍵遠端觸發
+  workflow_dispatch:
+    inputs:
+      bayesian_m:
+        description: "貝氏平滑先驗參數 m（預設 500）"
+        required: false
+        default: "500"
+        type: string
+  # 每日定時自動更新：UTC 00:00 與 12:00（台北／香港時間 08:00 與 20:00）
+  schedule:
+    - cron: "0 0,12 * * *"
+
+# 防止同時觸發多個任務造成 git push 衝突
+concurrency:
+  group: update-tft-meta
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-meta:
+    name: Fetch & Rebuild TFT Meta SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Taipei
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright Chromium
+        run: python -m playwright install chromium --with-deps
+
+      - name: Fetch latest tactics.tools snapshot and rebuild SQLite
+        run: |
+          M_VAL="${{ inputs.bayesian_m || '500' }}"
+          python scripts/update_all.py --m "$M_VAL"
+
+      - name: Commit and push updated data files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [[ -z "$(git status --porcelain data/raw data/tft_meta.db)" ]]; then
+            echo "數據無變動，略過 commit 與部署。"
+            exit 0
+          fi
+
+          git add data/raw data/tft_meta.db
+          TODAY="$(date +%Y-%m-%d)"
+          TIME_STR="$(date +%H:%M)"
+          git commit -m "chore(data): auto-update TFT Meta snapshot (${TODAY} ${TIME_STR} UTC+8)"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"

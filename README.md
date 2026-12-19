@@ -46,4 +46,9 @@ npm run dev
 - **或終端機指令**：執行 `npm run patreon-login`（即 `python scripts/patreon_auth.py --login`）。
 
 ### 3. 一鍵更新最新 Meta 與裝備數據
-- 網頁右上角點擊 **「🔄 一鍵更新數據」**、雙擊 `update_meta.bat`、或執行 `npm run update-data`。
+- **本機模式**：網頁右上角點擊 **「🔄 一鍵更新數據」**、雙擊 `update_meta.bat`、或執行 `npm run update-data`。
+- **Vercel 雲端模式（GitHub Actions 自動排程 + 網頁一鍵觸發）**：
+  - 專案已內建 `.github/workflows/update-meta.yml`，每日 **08:00 與 20:00（UTC+8）** 自動透過 Playwright 抓取最新數據、重建 `data/tft_meta.db` 並推送回 `main`，自動觸發 Vercel 重新部署。
+  - 若要在 Vercel 線上網頁直接點擊 **「🔄 一鍵更新數據」** 立即觸發雲端抓取，只需完成一次設定：
+    1. 前往 GitHub `Settings → Developer settings → Personal access tokens → Fine-grained tokens` 建立新 Token，Repository access 選擇本專案，權限勾選 **Actions: Read and write**。
+    2. 前往 Vercel 專案 `Settings → Environment Variables`，新增 `GITHUB_TOKEN` 並貼上該 Token，重新部署即可。

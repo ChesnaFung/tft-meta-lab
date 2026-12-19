@@ -135,6 +135,10 @@ export default function MetaLabDashboard({
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [isLoadingSource, setIsLoadingSource] = useState<boolean>(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [statusLink, setStatusLink] = useState<{
+    label: string;
+    href: string;
+  } | null>(null);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
   // 初始化讀取本地 Patreon 授權狀態
@@ -233,18 +237,41 @@ export default function MetaLabDashboard({
     []
   );
 
-  // 一鍵更新最新陣容與裝備數據
+  // 一鍵更新最新陣容與裝備數據（本機執行 Python / Vercel 觸發 GitHub Actions）
   const handleOneClickRefresh = async () => {
     setIsRefreshing(true);
+    setStatusLink(null);
     setStatusToast(
-      "⏳ 正在啟動 Playwright 抓取最新陣容 + 4,800 筆英雄出裝 + 全服裝備並重算貝氏指標..."
+      "⏳ 正在啟動數據更新（本機執行 Playwright 抓取，或在 Vercel 觸發 GitHub Actions 雲端更新）..."
     );
     try {
       const res = await fetch("/api/refresh", { method: "POST" });
       const json = await res.json();
       if (!res.ok || !json.ok) {
+        if (json.actionsUrl) {
+          setStatusLink({
+            label: "前往 GitHub Actions ↗",
+            href: json.actionsUrl,
+          });
+        }
         throw new Error(json.error || "更新失敗");
       }
+
+      if (json.mode === "github_actions") {
+        setStatusToast(
+          json.message ||
+            "🚀 已觸發 GitHub Actions 雲端抓取任務！約 1–2 分鐘後自動觸發 Vercel 重新部署。"
+        );
+        const targetUrl = json.runUrl || json.actionsUrl;
+        if (targetUrl) {
+          setStatusLink({
+            label: json.runUrl ? "查看本次執行日誌 ↗" : "查看 Actions 執行進度 ↗",
+            href: targetUrl,
+          });
+        }
+        return;
+      }
+
       await fetchMetaSource({ mock: false });
       setStatusToast("✅ 已成功更新最新 Meta 陣容與裝備數據庫！");
     } catch (err: unknown) {
@@ -569,14 +596,29 @@ export default function MetaLabDashboard({
       <main className="mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:px-6">
         {/* 狀態通知列 */}
         {statusToast && (
-          <div className="flex items-center justify-between rounded-xl border border-cyan-500/40 bg-cyan-950/40 px-4 py-2.5 text-xs text-cyan-200">
-            <span>{statusToast}</span>
-            <button
-              onClick={() => setStatusToast(null)}
-              className="ml-3 rounded p-1 text-cyan-300 hover:bg-cyan-900/50"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/40 bg-cyan-950/40 px-4 py-2.5 text-xs text-cyan-200">
+            <span className="flex-1 leading-relaxed">{statusToast}</span>
+            <div className="flex items-center gap-2">
+              {statusLink && (
+                <a
+                  href={statusLink.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 rounded-lg border border-cyan-400/50 bg-cyan-500/20 px-2.5 py-1 font-semibold text-cyan-100 transition hover:bg-cyan-500/35"
+                >
+                  {statusLink.label}
+                </a>
+              )}
+              <button
+                onClick={() => {
+                  setStatusToast(null);
+                  setStatusLink(null);
+                }}
+                className="rounded p-1 text-cyan-300 hover:bg-cyan-900/50"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
 
