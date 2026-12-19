@@ -1,0 +1,34 @@
+{
+  "name": "tft-meta-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TFT Meta Lab — 聯盟戰棋本地數據二次分析與貝氏評分儀表板",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "fetch-data": "python scripts/fetch_data.py",
+    "fetch-data:headed": "python scripts/fetch_data.py --headed",
+    "import-local": "python scripts/import_local.py",
+    "process-data": "python scripts/process_data.py",
+    "update-data": "python scripts/update_all.py",
+    "patreon-login": "python scripts/patreon_auth.py --login"
+  },
+  "dependencies": {
+    "lucide-react": "0.446.0",
+    "next": "14.2.15",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "recharts": "^2.15.1",
+    "sql.js": "1.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "20.16.10",
+    "@types/react": "18.3.10",
+    "@types/react-dom": "18.3.0",
+    "autoprefixer": "10.4.20",
+    "postcss": "8.4.47",
+    "tailwindcss": "3.4.13",
+    "typescript": "5.6.2"
+  }
+}

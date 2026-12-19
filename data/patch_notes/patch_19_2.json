@@ -1,0 +1,257 @@
+{
+  "patch": "19.2",
+  "release_date": "2026-12-16",
+  "hotfix_note": "包含 2026-12-18 假期前夕 19.2b 小平衡熱修",
+  "source_url": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2/",
+  "overview": "19.2 為本棋組首個大型年終平衡更新：削弱 19.1d 過強的「保鑣賈克斯 / 瑟菈紛 / 超流行 / 艾希露璐」賭狗體系，同時大幅增強冷門垂直羈絆（True Damage、奧術大師、心鋼之聲、金曲製造機、爵士樂）與多位副 C / 高費主 C。",
+  "changes": [
+    {
+      "id": "sys_superstar",
+      "target_type": "system",
+      "target_name": "超級巨星 / 開局奇遇",
+      "aliases": ["超級巨星", "Superstar", "招財進寶"],
+      "direction": "adjust",
+      "summary": "超級巨星獲得英雄所需回合由 2 → 3 回合（改為所有戰鬥皆計入）；招財進寶修正為每階段皆發放金錢。"
+    },
+    {
+      "id": "trait_truedamage",
+      "target_type": "trait",
+      "target_name": "True Damage",
+      "aliases": ["True Damage", "真實傷害"],
+      "direction": "buff",
+      "summary": "B 面連敗懲罰減半（20% → 10%），每敗獲得 Bling 由 20 → 22，完成稜鏡任務後勝場不再扣除 Bling。"
+    },
+    {
+      "id": "trait_arcanist",
+      "target_type": "trait",
+      "target_name": "奧術大師",
+      "aliases": ["奧術大師", "Arcanist"],
+      "direction": "buff",
+      "summary": "(6) 奧術大師全隊 AP 由 30% → 35%，奧術英雄自身 AP 由 75% → 80%。"
+    },
+    {
+      "id": "trait_heartsteel",
+      "target_type": "trait",
+      "target_name": "心鋼之聲",
+      "aliases": ["心鋼之聲", "Heartsteel"],
+      "direction": "buff",
+      "summary": "(7) 心鋼之聲強化效果由 +120% 顯著提升至 +140%。"
+    },
+    {
+      "id": "trait_hitmaker",
+      "target_type": "trait",
+      "target_name": "金曲製造機",
+      "aliases": ["金曲製造機", "Hitmaker"],
+      "direction": "buff",
+      "summary": "(4) 金曲製造機狂暴一擊物攻加成由 40% → 45%。"
+    },
+    {
+      "id": "trait_jazz",
+      "target_type": "trait",
+      "target_name": "爵士樂",
+      "aliases": ["爵士樂", "Jazz"],
+      "direction": "buff",
+      "summary": "(4) 爵士樂重製：爵士英雄額外獲得 50% 加成並新增羈絆慶典效果。"
+    },
+    {
+      "id": "trait_classical",
+      "target_type": "trait",
+      "target_name": "古典樂",
+      "aliases": ["古典樂", "Classical"],
+      "direction": "adjust",
+      "summary": "(4) 治療由 10% → 8%（削弱前期過硬坦度），但 (6) 傷害增幅由 35% → 38%。"
+    },
+    {
+      "id": "unit_jax",
+      "target_type": "unit",
+      "target_name": "賈克斯",
+      "aliases": ["賈克斯", "Jax"],
+      "direction": "nerf",
+      "summary": "EDM 雷射傷害由 50/75/115 → 42/63/100 AP；19.2b 熱修再下修強化普攻傷害，壓制保鑣賈克斯獨霸。"
+    },
+    {
+      "id": "unit_seraphine",
+      "target_type": "unit",
+      "target_name": "瑟菈紛",
+      "aliases": ["瑟菈紛", "Seraphine"],
+      "direction": "nerf",
+      "summary": "技能傷害由 550/825/1160 → 520/780/1150 AP，同步衝擊保鑣與超流行兩套體系。"
+    },
+    {
+      "id": "unit_ziggs",
+      "target_type": "unit",
+      "target_name": "希格斯",
+      "aliases": ["希格斯", "Ziggs"],
+      "direction": "nerf",
+      "summary": "普攻附帶魔法傷害由 37/56/84 → 33/50/75 AP。"
+    },
+    {
+      "id": "unit_ashe",
+      "target_type": "unit",
+      "target_name": "艾希",
+      "aliases": ["艾希", "Ashe"],
+      "direction": "nerf",
+      "summary": "配合露璐奇想曲錯誤修正，命中特效倍率由 60% 大幅下調至 45%。"
+    },
+    {
+      "id": "unit_annie",
+      "target_type": "unit",
+      "target_name": "安妮",
+      "aliases": ["安妮", "Annie"],
+      "direction": "nerf",
+      "summary": "19.2b 熱修：護盾值由 325/375/525 → 300/350/475 AP，壓制低費海灘流行樂與安妮賭狗。"
+    },
+    {
+      "id": "unit_evelynn",
+      "target_type": "unit",
+      "target_name": "伊芙琳",
+      "aliases": ["伊芙琳", "Evelynn"],
+      "direction": "nerf",
+      "summary": "無視敵方魔防穿透比例由 40% → 35%。"
+    },
+    {
+      "id": "unit_gragas",
+      "target_type": "unit",
+      "target_name": "古拉格斯",
+      "aliases": ["古拉格斯", "Gragas"],
+      "direction": "nerf",
+      "summary": "技能治療量由 60/66/74 → 55/60/65 AP。"
+    },
+    {
+      "id": "unit_graves",
+      "target_type": "unit",
+      "target_name": "葛雷夫",
+      "aliases": ["葛雷夫", "Graves"],
+      "direction": "nerf",
+      "summary": "命中特效倍率下修至 40%。"
+    },
+    {
+      "id": "unit_akali",
+      "target_type": "unit",
+      "target_name": "阿卡莉",
+      "aliases": ["阿卡莉", "Akali"],
+      "direction": "nerf",
+      "summary": "K/DA 阿卡莉易傷效果由 10% → 8%。"
+    },
+    {
+      "id": "unit_lulu",
+      "target_type": "unit",
+      "target_name": "露璐",
+      "aliases": ["露璐", "Lulu"],
+      "direction": "adjust",
+      "summary": "修正奇想曲命中傷害未正確套用隊友命中特效倍率之錯誤（間接削弱多段攻擊搭配）。"
+    },
+    {
+      "id": "unit_ekko",
+      "target_type": "unit",
+      "target_name": "艾克",
+      "aliases": ["艾克", "Ekko"],
+      "direction": "buff",
+      "summary": "被動回溯承受傷害比例由 30% → 35%，大幅強化 K/DA 前排續戰力。"
+    },
+    {
+      "id": "unit_ksante",
+      "target_type": "unit",
+      "target_name": "卡桑帝",
+      "aliases": ["卡桑帝", "K'Sante"],
+      "direction": "buff",
+      "summary": "技能護盾值全面提升，支撐保鑣與 K/DA 前排坦度。"
+    },
+    {
+      "id": "unit_lillia",
+      "target_type": "unit",
+      "target_name": "莉莉亞",
+      "aliases": ["莉莉亞", "Lillia"],
+      "direction": "buff",
+      "summary": "技能治療量由 305/375/575/775 → 330/400/600/800 AP。"
+    },
+    {
+      "id": "unit_neeko",
+      "target_type": "unit",
+      "target_name": "妮可",
+      "aliases": ["妮可", "Neeko"],
+      "direction": "buff",
+      "summary": "技能傷害由 70/105/155/275 → 74/110/165/285 AP。"
+    },
+    {
+      "id": "unit_jinx",
+      "target_type": "unit",
+      "target_name": "吉茵珂絲",
+      "aliases": ["吉茵珂絲", "Jinx"],
+      "direction": "buff",
+      "summary": "每枚飛彈傷害提升，推動主唱吉茵珂絲出場率與名次同步上升。"
+    },
+    {
+      "id": "unit_kayle",
+      "target_type": "unit",
+      "target_name": "凱爾",
+      "aliases": ["凱爾", "Kayle"],
+      "direction": "buff",
+      "summary": "技能強化持續時間由 4 秒 → 4.5 秒，迅捷先鋒凱爾後期輸出顯著改善。"
+    },
+    {
+      "id": "unit_varus",
+      "target_type": "unit",
+      "target_name": "法洛士",
+      "aliases": ["法洛士", "Varus"],
+      "direction": "buff",
+      "summary": "最大魔力由 30/70 → 30/65，加快施法頻率。"
+    },
+    {
+      "id": "unit_drmundo",
+      "target_type": "unit",
+      "target_name": "蒙多醫生",
+      "aliases": ["蒙多醫生", "Dr. Mundo"],
+      "direction": "buff",
+      "summary": "雙防、初始治療與生命係數全面增強。"
+    },
+    {
+      "id": "unit_camille",
+      "target_type": "unit",
+      "target_name": "卡蜜兒",
+      "aliases": ["卡蜜兒", "Camille"],
+      "direction": "buff",
+      "summary": "技能傷害由 180/270/450/800 → 195/290/475/825。"
+    },
+    {
+      "id": "unit_renata",
+      "target_type": "unit",
+      "target_name": "睿娜妲．格萊斯克",
+      "aliases": ["睿娜妲", "Renata"],
+      "direction": "buff",
+      "summary": "技能毒素傷害由 160/240/580 → 175/260/600 AP。"
+    },
+    {
+      "id": "unit_briar",
+      "target_type": "unit",
+      "target_name": "布蕾爾",
+      "aliases": ["布蕾爾", "Briar"],
+      "direction": "buff",
+      "summary": "強化普攻斬擊傷害由 80/120/190 → 83/125/210 AD。"
+    },
+    {
+      "id": "unit_tristana",
+      "target_type": "unit",
+      "target_name": "崔絲塔娜",
+      "aliases": ["崔絲塔娜", "Tristana"],
+      "direction": "buff",
+      "summary": "炸彈基礎傷害由 135/205/310 → 140/210/315 AD。"
+    },
+    {
+      "id": "unit_highcost_buffs",
+      "target_type": "unit",
+      "target_name": "悠咪 / 亞菲利歐 / 努努 / 斯米奇 / 逆命",
+      "aliases": ["悠咪", "亞菲利歐", "努努", "斯米奇", "逆命", "Yuumi", "Aphelios", "Nunu", "Smeech", "Twisted Fate"],
+      "direction": "buff",
+      "summary": "多位中後期英雄獲得傷害與機制優化增強，提升高費營運陣上限。"
+    },
+    {
+      "id": "item_blighting_indirect",
+      "target_type": "item",
+      "target_name": "枯萎寶石（間接環境效應）",
+      "aliases": ["枯萎寶石", "Blighting Jewel"],
+      "direction": "adjust",
+      "summary": "公告未直接削弱本神器，但因最大適配主 C（瑟菈紛、希格斯）遭雙重削弱，實戰平均名次連帶下滑。"
+    }
+  ]
+}
