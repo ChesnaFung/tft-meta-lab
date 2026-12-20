@@ -1062,7 +1062,10 @@ export default function MetaLabDashboard({
             </div>
 
             {/* 四象限散點圖 */}
-            <MetaScatterChart data={filteredAndScoredComps} />
+            <MetaScatterChart
+              data={filteredAndScoredComps}
+              onSelectComp={setSelectedCompForItems}
+            />
 
             {/* 陣容綜合評分排行榜 */}
             <section className="overflow-hidden rounded-2xl border border-slate-800 bg-[#101726] shadow-lg">
