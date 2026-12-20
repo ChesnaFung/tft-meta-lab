@@ -106,6 +106,10 @@ function getUnitIconUrl(unitId: string): string {
   return `${UNIT_ICON_BASE}/${unitId.toLowerCase()}.jpg?w=40`;
 }
 
+function getTraitIconUrl(traitId: string): string {
+  return `https://ap.tft.tools/static/trait-icons/${traitId.toLowerCase()}_w.svg`;
+}
+
 function roundTo(val: number, decimals: number): number {
   const factor = Math.pow(10, decimals);
   return Math.round(val * factor) / factor;
@@ -253,6 +257,7 @@ function formatExplorerPayload(
     const avgP = Number(st.place || 0) / cnt;
     const rawDelta =
       st.delta !== undefined && st.delta !== null ? Number(st.delta) : avgP - baseAvg;
+    const adjP = (cnt * avgP + EXPLORER_BAYESIAN_M * baseAvg) / (cnt + EXPLORER_BAYESIAN_M);
     const adjD = (cnt / (cnt + EXPLORER_BAYESIAN_M)) * rawDelta;
 
     formattedUnits.push({
@@ -262,6 +267,7 @@ function formatExplorerPayload(
       play_count: cnt,
       play_rate: roundTo((cnt / baseCount) * 100.0, 1),
       avg_place: roundTo(avgP, 2),
+      adj_avg_place: roundTo(adjP, 2),
       top4_rate: roundTo((Number(st.top4 || 0) / cnt) * 100.0, 1),
       win_rate: roundTo((Number(st.won || 0) / cnt) * 100.0, 1),
       delta: roundTo(rawDelta, 2),
@@ -276,12 +282,14 @@ function formatExplorerPayload(
     if (!Array.isArray(entry)) continue;
     let baseTid = "";
     let tidRaw = "";
+    let tierNum = 1;
     let tierSuffix = "";
     let st: RawStatObj | null = null;
 
     if (entry.length >= 3 && entry[2] && typeof entry[2] === "object") {
       baseTid = String(entry[0]);
       const tierVal = entry[1];
+      tierNum = Math.max(1, Number(tierVal) || 1);
       tidRaw = `${baseTid}-${tierVal}`;
       tierSuffix = ` (${tierVal} 階)`;
       st = entry[2] as RawStatObj;
@@ -291,7 +299,8 @@ function formatExplorerPayload(
       const lastDash = tidRaw.lastIndexOf("-");
       if (lastDash > 0 && /^\d+$/.test(tidRaw.slice(lastDash + 1))) {
         baseTid = tidRaw.slice(0, lastDash);
-        tierSuffix = ` (${tidRaw.slice(lastDash + 1)} 階)`;
+        tierNum = Math.max(1, Number(tidRaw.slice(lastDash + 1)) || 1);
+        tierSuffix = ` (${tierNum} 階)`;
       } else {
         baseTid = tidRaw;
       }
@@ -306,14 +315,21 @@ function formatExplorerPayload(
     const avgP = Number(st.place || 0) / cnt;
     const rawDelta =
       st.delta !== undefined && st.delta !== null ? Number(st.delta) : avgP - baseAvg;
+    const adjP = (cnt * avgP + EXPLORER_BAYESIAN_M * baseAvg) / (cnt + EXPLORER_BAYESIAN_M);
     const adjD = (cnt / (cnt + EXPLORER_BAYESIAN_M)) * rawDelta;
 
     formattedTraits.push({
       trait_id: tidRaw,
+      base_trait_id: baseTid,
+      tier: tierNum,
       trait_name: tName,
+      trait_icon: getTraitIconUrl(baseTid),
       play_count: cnt,
       play_rate: roundTo((cnt / baseCount) * 100.0, 1),
       avg_place: roundTo(avgP, 2),
+      adj_avg_place: roundTo(adjP, 2),
+      top4_rate: roundTo((Number(st.top4 || 0) / cnt) * 100.0, 1),
+      win_rate: roundTo((Number(st.won || 0) / cnt) * 100.0, 1),
       delta: roundTo(rawDelta, 2),
       adj_delta: roundTo(adjD, 2),
     });
@@ -328,9 +344,9 @@ function formatExplorerPayload(
       top4_rate: roundTo(baseTop4, 1),
       win_rate: roundTo(baseWin, 1),
     },
-    items: formattedItems.slice(0, 80),
-    units: formattedUnits.slice(0, 30),
-    traits: formattedTraits.slice(0, 25),
+    items: formattedItems.slice(0, 180),
+    units: formattedUnits.slice(0, 60),
+    traits: formattedTraits.slice(0, 50),
   };
 }
 

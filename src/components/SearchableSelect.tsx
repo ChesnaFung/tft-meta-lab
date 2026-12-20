@@ -12,6 +12,7 @@ interface SearchableSelectProps {
   onChange: (newId: string) => void;
   placeholder?: string;
   testId?: string;
+  className?: string;
 }
 
 interface PopoverStyle {
@@ -83,6 +84,7 @@ export default function SearchableSelect({
   onChange,
   placeholder = "請選擇...",
   testId,
+  className,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -459,7 +461,10 @@ export default function SearchableSelect({
     ) : null;
 
   return (
-    <div ref={containerRef} className="relative inline-block min-w-[210px]">
+    <div
+      ref={containerRef}
+      className={`relative inline-block ${className || "min-w-[210px]"}`}
+    >
       {/* 觸發按鈕（顯示縮圖 + 繁中名稱 + 費用/分類徽章，不再顯示原始 ID） */}
       <button
         ref={triggerRef}

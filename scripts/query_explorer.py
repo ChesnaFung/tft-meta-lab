@@ -168,6 +168,7 @@ def format_explorer_payload(
             continue
         avg_p = float(st.get("place", 0)) / cnt
         raw_delta = float(st.get("delta") if st.get("delta") is not None else (avg_p - base_avg))
+        adj_p = (cnt * avg_p + EXPLORER_BAYESIAN_M * base_avg) / (cnt + EXPLORER_BAYESIAN_M)
         adj_d = (cnt / (cnt + EXPLORER_BAYESIAN_M)) * raw_delta
         formatted_units.append(
             {
@@ -177,6 +178,7 @@ def format_explorer_payload(
                 "play_count": cnt,
                 "play_rate": round((cnt / base_count) * 100.0, 1),
                 "avg_place": round(avg_p, 2),
+                "adj_avg_place": round(adj_p, 2),
                 "top4_rate": round((float(st.get("top4", 0)) / cnt) * 100.0, 1),
                 "win_rate": round((float(st.get("won", 0)) / cnt) * 100.0, 1),
                 "delta": round(raw_delta, 2),
@@ -190,15 +192,21 @@ def format_explorer_payload(
     for entry in raw_data.get("traits") or []:
         if not isinstance(entry, list):
             continue
+        tier_num = 1
         if len(entry) >= 3 and isinstance(entry[2], dict):
             base_tid, tier_val, st = str(entry[0]), entry[1], entry[2]
+            tier_num = max(1, int(tier_val) if str(tier_val).isdigit() else 1)
             tid_raw = f"{base_tid}-{tier_val}"
             tier_suffix = f" ({tier_val} 階)"
         elif len(entry) >= 2 and isinstance(entry[1], dict):
             tid_raw, st = str(entry[0]), entry[1]
             parts = tid_raw.rsplit("-", 1)
             base_tid = parts[0]
-            tier_suffix = f" ({parts[1]} 階)" if len(parts) > 1 and parts[1].isdigit() else ""
+            if len(parts) > 1 and parts[1].isdigit():
+                tier_num = max(1, int(parts[1]))
+                tier_suffix = f" ({tier_num} 階)"
+            else:
+                tier_suffix = ""
         else:
             continue
 
@@ -208,14 +216,21 @@ def format_explorer_payload(
         t_name = (traits_tc.get(base_tid) or clean_internal_id(base_tid)) + tier_suffix
         avg_p = float(st.get("place", 0)) / cnt
         raw_delta = float(st.get("delta") if st.get("delta") is not None else (avg_p - base_avg))
+        adj_p = (cnt * avg_p + EXPLORER_BAYESIAN_M * base_avg) / (cnt + EXPLORER_BAYESIAN_M)
         adj_d = (cnt / (cnt + EXPLORER_BAYESIAN_M)) * raw_delta
         formatted_traits.append(
             {
                 "trait_id": tid_raw,
+                "base_trait_id": base_tid,
+                "tier": tier_num,
                 "trait_name": t_name,
+                "trait_icon": f"https://ap.tft.tools/static/trait-icons/{base_tid.lower()}_w.svg",
                 "play_count": cnt,
                 "play_rate": round((cnt / base_count) * 100.0, 1),
                 "avg_place": round(avg_p, 2),
+                "adj_avg_place": round(adj_p, 2),
+                "top4_rate": round((float(st.get("top4", 0)) / cnt) * 100.0, 1),
+                "win_rate": round((float(st.get("won", 0)) / cnt) * 100.0, 1),
                 "delta": round(raw_delta, 2),
                 "adj_delta": round(adj_d, 2),
             }
@@ -230,9 +245,9 @@ def format_explorer_payload(
             "top4_rate": round(base_top4, 1),
             "win_rate": round(base_win, 1),
         },
-        "items": formatted_items[:80],
-        "units": formatted_units[:30],
-        "traits": formatted_traits[:25],
+        "items": formatted_items[:180],
+        "units": formatted_units[:60],
+        "traits": formatted_traits[:50],
     }
 
 

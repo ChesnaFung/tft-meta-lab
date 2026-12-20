@@ -172,6 +172,7 @@ export interface ExplorerUnitResult {
   play_count: number;
   play_rate: number;
   avg_place: number;
+  adj_avg_place?: number;
   top4_rate: number;
   win_rate: number;
   delta: number;
@@ -180,10 +181,16 @@ export interface ExplorerUnitResult {
 
 export interface ExplorerTraitResult {
   trait_id: string;
+  base_trait_id?: string;
+  tier?: number;
   trait_name: string;
+  trait_icon?: string;
   play_count: number;
   play_rate: number;
   avg_place: number;
+  adj_avg_place?: number;
+  top4_rate?: number;
+  win_rate?: number;
   delta: number;
   adj_delta: number;
 }
