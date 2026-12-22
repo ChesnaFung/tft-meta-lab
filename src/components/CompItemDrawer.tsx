@@ -10,6 +10,8 @@ import {
   Microscope,
   ShieldAlert,
   BarChart3,
+  Pin,
+  ArrowRightLeft,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -21,12 +23,17 @@ import {
   Cell,
 } from "recharts";
 import { CompositionStat, CompUnitItemStat, ItemCategory } from "@/types/meta";
+import { computePivotSuggestions } from "@/lib/tftRecipes";
 
 interface CompItemDrawerProps {
   comp: CompositionStat | null;
+  allComps?: CompositionStat[];
   activeDate: string;
   onClose: () => void;
   onJumpToExplorer?: (unitId: string, unitName: string) => void;
+  onSelectComp?: (comp: CompositionStat) => void;
+  isPinned?: boolean;
+  onTogglePin?: (compId: string) => void;
 }
 
 const CATEGORY_LABELS: Record<ItemCategory, { text: string; cls: string }> = {
@@ -54,9 +61,13 @@ const CATEGORY_LABELS: Record<ItemCategory, { text: string; cls: string }> = {
 
 export default function CompItemDrawer({
   comp,
+  allComps = [],
   activeDate,
   onClose,
   onJumpToExplorer,
+  onSelectComp,
+  isPinned = false,
+  onTogglePin,
 }: CompItemDrawerProps) {
   const [items, setItems] = useState<CompUnitItemStat[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -185,6 +196,11 @@ export default function CompItemDrawer({
     return { bis, alternatives, specials, traps };
   }, [items, selectedUnitId]);
 
+  const pivotSuggestions = useMemo(() => {
+    if (!comp || allComps.length === 0) return [];
+    return computePivotSuggestions(comp, allComps, 3);
+  }, [comp, allComps]);
+
   if (!comp) return null;
 
   const activeUnit = unitTabs.find((u) => u.unit_id === selectedUnitId);
@@ -221,13 +237,30 @@ export default function CompItemDrawer({
                 為先驗，過濾細樣本虛高裝備）
               </p>
             </div>
-            <button
-              onClick={onClose}
-              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
-              aria-label="關閉出裝面板"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {onTogglePin && (
+                <button
+                  type="button"
+                  onClick={() => onTogglePin(comp.comp_id)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                    isPinned
+                      ? "border-amber-400/60 bg-amber-500/20 text-amber-300"
+                      : "border-slate-700 bg-slate-800/80 text-slate-300 hover:border-amber-400/50 hover:text-amber-300"
+                  }`}
+                  title={isPinned ? "從本局備選列移除" : "釘選到本局備選列"}
+                >
+                  <Pin className="h-3.5 w-3.5" />
+                  <span>{isPinned ? "已釘選" : "釘選"}</span>
+                </button>
+              )}
+              <button
+                onClick={onClose}
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                aria-label="關閉出裝面板"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           {/* 無轉職裸陣 vs 有轉職紋章實力對比列 */}
@@ -622,6 +655,95 @@ export default function CompItemDrawer({
                         </span>
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+              {/* 區塊 5：被搶牌時的轉陣搖擺推薦 (Pivot Suggestions) */}
+              {pivotSuggestions.length > 0 && (
+                <div className="rounded-xl border border-indigo-500/30 bg-indigo-950/15 p-4">
+                  <div className="mb-1 flex items-center gap-2 text-sm font-bold text-indigo-300">
+                    <ArrowRightLeft className="h-4 w-4" />
+                    <span>同行太多怎麼辦？無痛轉陣搖擺推薦（Pivot Suggestions）</span>
+                  </div>
+                  <p className="mb-3 text-[11px] text-slate-400">
+                    依據「主 C 核心裝備重疊度 50% ＋ 核心英雄 35% ＋ 羈絆 15%」計算，被搶牌時可直接切換檢查出裝：
+                  </p>
+                  <div className="space-y-2">
+                    {pivotSuggestions.map((piv) => {
+                      const mainCarry =
+                        piv.comp.champion_previews?.find(
+                          (u) => u.is_carry && u.unit_icon
+                        ) || piv.comp.champion_previews?.find((u) => u.unit_icon);
+                      const placeDiff = piv.comp.adj_avg_place - comp.adj_avg_place;
+                      return (
+                        <button
+                          key={piv.comp.comp_id}
+                          type="button"
+                          onClick={() => onSelectComp?.(piv.comp)}
+                          className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-800 bg-[#0b111e] p-2.5 text-left text-xs transition hover:border-indigo-400/60 hover:bg-[#10182b]"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            {mainCarry?.unit_icon && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={mainCarry.unit_icon}
+                                alt={mainCarry.unit_name}
+                                className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-indigo-400/50"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="truncate font-bold text-white">
+                                  {piv.comp.comp_name}
+                                </span>
+                                <span className="rounded bg-indigo-500/20 px-1.5 py-0.2 font-mono text-[10px] font-bold text-indigo-200">
+                                  契合 {piv.similarityScore}%
+                                </span>
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+                                {piv.sharedItems.length > 0 && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <span>共用裝:</span>
+                                    {piv.sharedItems.slice(0, 4).map((si) => (
+                                      /* eslint-disable-next-line @next/next/no-img-element */
+                                      <img
+                                        key={si.itemId}
+                                        src={si.itemIcon}
+                                        alt={si.itemName}
+                                        title={si.itemName}
+                                        className="h-4 w-4 rounded-sm"
+                                      />
+                                    ))}
+                                  </span>
+                                )}
+                                {piv.sharedUnits.length > 0 && (
+                                  <span className="truncate">
+                                    ｜同棋: {piv.sharedUnits.slice(0, 3).join("、")}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right font-mono">
+                            <div className="font-bold text-emerald-300">
+                              {piv.comp.adj_avg_place.toFixed(2)} 名
+                            </div>
+                            <div
+                              className={`text-[10px] ${
+                                placeDiff <= -0.02
+                                  ? "text-emerald-400"
+                                  : placeDiff >= 0.05
+                                  ? "text-amber-300"
+                                  : "text-slate-400"
+                              }`}
+                            >
+                              {placeDiff > 0 ? "+" : ""}
+                              {placeDiff.toFixed(2)}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}

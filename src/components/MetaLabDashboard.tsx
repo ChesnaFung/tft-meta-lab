@@ -22,6 +22,8 @@ import {
   Microscope,
   LayoutGrid,
   GitCompareArrows,
+  Anvil,
+  Pin,
 } from "lucide-react";
 import {
   CompositionStat,
@@ -35,6 +37,7 @@ import CompItemDrawer from "@/components/CompItemDrawer";
 import GlobalItemsPanel from "@/components/GlobalItemsPanel";
 import AdvancedExplorerPanel from "@/components/AdvancedExplorerPanel";
 import PatchComparePanel from "@/components/PatchComparePanel";
+import SlamAdvisorPanel from "@/components/SlamAdvisorPanel";
 import MetaScatterChart, {
   ScoredComposition,
   classifyQuadrant,
@@ -44,7 +47,7 @@ interface MetaLabDashboardProps {
   initialData: MetaApiResponse;
 }
 
-type MainTab = "comps" | "items" | "explorer" | "compare";
+type MainTab = "comps" | "slam" | "items" | "explorer" | "compare";
 type PresetKey = "balanced" | "top4" | "win" | "custom";
 
 const PRESET_CONFIGS: Record<
@@ -118,9 +121,47 @@ export default function MetaLabDashboard({
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [selectedCompForItems, setSelectedCompForItems] =
     useState<CompositionStat | null>(null);
+  const [pinnedCompIds, setPinnedCompIds] = useState<string[]>([]);
   const [explorerSeedFilters, setExplorerSeedFilters] = useState<
     ExplorerFilterInput[] | null
   >(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("tft_pinned_comps_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPinnedCompIds(parsed.slice(0, 4));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const togglePinComp = useCallback((compId: string) => {
+    setPinnedCompIds((prev) => {
+      let next: string[];
+      if (prev.includes(compId)) {
+        next = prev.filter((id) => id !== compId);
+      } else {
+        next = [...prev, compId].slice(-4); // 最多釘選 4 套備選陣
+      }
+      try {
+        window.localStorage.setItem("tft_pinned_comps_v1", JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const pinnedComps = useMemo(() => {
+    if (pinnedCompIds.length === 0) return [];
+    const byId = new Map(metaData.compositions.map((c) => [c.comp_id, c]));
+    return pinnedCompIds
+      .map((id) => byId.get(id))
+      .filter((c): c is CompositionStat => Boolean(c));
+  }, [pinnedCompIds, metaData.compositions]);
 
   const [patreonStatus, setPatreonStatus] = useState<PatreonAuthStatus>({
     connected: false,
@@ -549,6 +590,20 @@ export default function MetaLabDashboard({
 
           <button
             type="button"
+            data-testid="tab-slam"
+            onClick={() => setActiveTab("slam")}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              activeTab === "slam"
+                ? "bg-orange-500/20 text-orange-300 ring-1 ring-orange-400/50"
+                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+            }`}
+          >
+            <Anvil className="h-4 w-4" />
+            <span>散件選陣決策器</span>
+          </button>
+
+          <button
+            type="button"
             data-testid="tab-items"
             onClick={() => setActiveTab("items")}
             className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
@@ -647,6 +702,120 @@ export default function MetaLabDashboard({
               立即返回真實數據庫
             </button>
           </div>
+        )}
+
+        {/* 本局備選釘選列（Watchlist Bar：最多釘選 4 套，方便雙螢幕或切視窗秒看） */}
+        {pinnedComps.length > 0 && (
+          <section className="rounded-2xl border border-amber-500/30 bg-[#111728]/95 px-4 py-3 shadow-md">
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                <Pin className="h-3.5 w-3.5" />
+                <span>本局備選陣（{pinnedComps.length}/4）</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPinnedCompIds([]);
+                  try {
+                    window.localStorage.removeItem("tft_pinned_comps_v1");
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="text-[11px] text-slate-400 transition hover:text-rose-300"
+              >
+                全部清空
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {pinnedComps.map((pc) => {
+                const carry =
+                  pc.champion_previews?.find((u) => u.is_carry && u.unit_icon) ||
+                  pc.champion_previews?.find((u) => u.unit_icon);
+                return (
+                  <div
+                    key={pc.comp_id}
+                    onClick={() => setSelectedCompForItems(pc)}
+                    className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0b101c] px-2.5 py-2 text-xs transition hover:border-amber-400/50"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      {carry?.unit_icon && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={carry.unit_icon}
+                          alt={carry.unit_name}
+                          className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-amber-400/80"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="truncate font-bold text-white">
+                          {pc.comp_name}
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1">
+                          {(carry?.top_items || []).slice(0, 3).map((it) => (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              key={it.item_id}
+                              src={it.item_icon}
+                              alt={it.item_name}
+                              title={it.item_name}
+                              className="h-4 w-4 rounded-sm"
+                            />
+                          ))}
+                          <span className="ml-1 font-mono text-[10px] font-semibold text-emerald-300">
+                            {pc.adj_avg_place.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {pc.team_planner_code && (
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            handleCopyPlannerCode(
+                              e,
+                              pc.comp_id,
+                              pc.team_planner_code
+                            )
+                          }
+                          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-cyan-300"
+                          title="複製陣容碼"
+                        >
+                          {copiedCodeId === pc.comp_id ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          togglePinComp(pc.comp_id);
+                        }}
+                        className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-400"
+                        title="移除釘選"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 分頁：散件選陣與合裝決策器 */}
+        {activeTab === "slam" && (
+          <SlamAdvisorPanel
+            compositions={metaData.compositions}
+            pinnedCompIds={pinnedCompIds}
+            onTogglePinComp={togglePinComp}
+            onSelectComp={setSelectedCompForItems}
+          />
         )}
 
         {/* 分頁二：全服 136 件成裝 / 神器 / 轉職反查器 */}
@@ -1191,6 +1360,30 @@ export default function MetaLabDashboard({
                                     )}
                                   </button>
                                 )}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    togglePinComp(comp.comp_id);
+                                  }}
+                                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] transition ${
+                                    pinnedCompIds.includes(comp.comp_id)
+                                      ? "border-amber-400/60 bg-amber-500/20 text-amber-300"
+                                      : "border-slate-700 bg-slate-800/70 text-slate-400 hover:border-amber-400/50 hover:text-amber-300"
+                                  }`}
+                                  title={
+                                    pinnedCompIds.includes(comp.comp_id)
+                                      ? "從本局備選列移除"
+                                      : "釘選到本局備選列（最多 4 套）"
+                                  }
+                                >
+                                  <Pin className="h-3 w-3" />
+                                  <span>
+                                    {pinnedCompIds.includes(comp.comp_id)
+                                      ? "已釘"
+                                      : "釘選"}
+                                  </span>
+                                </button>
                               </div>
 
                               {/* 核心羈絆標籤 */}
@@ -1427,9 +1620,17 @@ export default function MetaLabDashboard({
       {/* 陣容主 C 出裝 / 平替裝 / 神器速查抽屜 */}
       <CompItemDrawer
         comp={selectedCompForItems}
+        allComps={metaData.compositions}
         activeDate={metaData.active_date}
         onClose={() => setSelectedCompForItems(null)}
         onJumpToExplorer={(unitId) => jumpToExplorerWithUnit(unitId)}
+        onSelectComp={(c) => setSelectedCompForItems(c)}
+        isPinned={
+          selectedCompForItems
+            ? pinnedCompIds.includes(selectedCompForItems.comp_id)
+            : false
+        }
+        onTogglePin={togglePinComp}
       />
 
       {/* 右側「數據指標小教室」抽屜 */}

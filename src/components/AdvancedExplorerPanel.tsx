@@ -12,6 +12,8 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Bookmark,
+  BookmarkPlus,
   CheckCircle2,
   KeyRound,
   Loader2,
@@ -22,6 +24,7 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  Undo2,
   X,
 } from "lucide-react";
 import {
@@ -196,6 +199,115 @@ export default function AdvancedExplorerPanel({
   const reqSeqRef = useRef<number>(0);
   const abortRef = useRef<AbortController | null>(null);
 
+  // 逐步差異對比（Step-by-Step Delta）與常用書籤（localStorage）
+  interface QuerySnapshot {
+    signature: string;
+    filters: ExplorerFilterInput[];
+    rankGroup: number;
+    base: NonNullable<ExplorerQueryResponse["base"]>;
+  }
+  interface ExplorerBookmark {
+    id: string;
+    label: string;
+    filters: ExplorerFilterInput[];
+    rankGroup: number;
+  }
+
+  const [prevSnapshot, setPrevSnapshot] = useState<QuerySnapshot | null>(null);
+  const lastSnapshotRef = useRef<QuerySnapshot | null>(null);
+  const [bookmarks, setBookmarks] = useState<ExplorerBookmark[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("tft_explorer_bookmarks_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setBookmarks(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const persistBookmarks = (next: ExplorerBookmark[]) => {
+    setBookmarks(next);
+    try {
+      window.localStorage.setItem(
+        "tft_explorer_bookmarks_v1",
+        JSON.stringify(next)
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const buildQueryLabel = useCallback(
+    (targetFilters: ExplorerFilterInput[]) => {
+      return targetFilters
+        .map((f) => {
+          const prefix = f.exclude ? "¬" : "";
+          if (f.type === "unit") {
+            const name = unitMap.get(f.id)?.name || f.id;
+            const star = f.star && f.star > 0 ? ` ${f.star}★` : "";
+            return `${prefix}${name}${star}`;
+          }
+          if (f.type === "item") {
+            const iName = itemMap.get(f.id)?.name || f.id;
+            const uName = f.unit_id ? unitMap.get(f.unit_id)?.name || "" : "";
+            return uName ? `${prefix}${iName}@${uName}` : `${prefix}${iName}`;
+          }
+          const tName = traitMap.get(f.id)?.name || f.id;
+          return `${prefix}${tName} ${f.tier || 1}階`;
+        })
+        .join(" + ");
+    },
+    [unitMap, itemMap, traitMap]
+  );
+
+  const buildSignature = (targetFilters: ExplorerFilterInput[], rg: number) =>
+    `${rg}|${JSON.stringify(
+      targetFilters.map((f) => ({
+        t: f.type,
+        id: f.id,
+        s: f.star || 0,
+        u: f.unit_id || "",
+        tr: f.tier || 1,
+        e: Boolean(f.exclude),
+      }))
+    )}`;
+
+  const handleSaveBookmark = () => {
+    if (filters.length === 0) return;
+    const label = buildQueryLabel(filters);
+    const id = buildSignature(filters, rankGroup);
+    if (bookmarks.some((b) => b.id === id)) return;
+    const next: ExplorerBookmark[] = [
+      {
+        id,
+        label,
+        filters: filters.map((f) => ({ ...f })),
+        rankGroup,
+      },
+      ...bookmarks,
+    ].slice(0, 12);
+    persistBookmarks(next);
+  };
+
+  const handleLoadBookmark = (b: ExplorerBookmark) => {
+    setRankGroup(b.rankGroup);
+    setFilters(b.filters.map((f) => ({ ...f })));
+  };
+
+  const handleDeleteBookmark = (id: string) => {
+    persistBookmarks(bookmarks.filter((b) => b.id !== id));
+  };
+
+  const handleUndoStep = () => {
+    if (!prevSnapshot) return;
+    setRankGroup(prevSnapshot.rankGroup);
+    setFilters(prevSnapshot.filters.map((f) => ({ ...f })));
+  };
+
   const executeQuery = useCallback(
     async (targetFilters: ExplorerFilterInput[], rg: number, mg: number) => {
       if (targetFilters.length === 0) return;
@@ -221,6 +333,19 @@ export default function AdvancedExplorerPanel({
         });
         const json: ExplorerQueryResponse = await res.json();
         if (seq === reqSeqRef.current) {
+          if (json.ok && json.base) {
+            const sig = buildSignature(targetFilters, rg);
+            const prev = lastSnapshotRef.current;
+            if (prev && prev.signature !== sig) {
+              setPrevSnapshot(prev);
+            }
+            lastSnapshotRef.current = {
+              signature: sig,
+              filters: targetFilters.map((f) => ({ ...f })),
+              rankGroup: rg,
+              base: json.base,
+            };
+          }
           setResult(json);
         }
       } catch (err: unknown) {
@@ -839,6 +964,60 @@ export default function AdvancedExplorerPanel({
           </div>
         </div>
 
+        {/* 常用查詢書籤（Saved Queries） */}
+        <div className="rounded-2xl border border-slate-800 bg-[#0f1625] p-3 text-xs">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-bold text-slate-200">
+              <Bookmark className="h-3.5 w-3.5 text-cyan-400" />
+              <span>常用書籤</span>
+              <span className="font-mono text-[10px] text-slate-500">
+                ({bookmarks.length})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveBookmark}
+              disabled={filters.length === 0}
+              className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-40"
+              title="將目前查詢條件加入書籤"
+            >
+              <BookmarkPlus className="h-3 w-3" />
+              <span>收藏目前條件</span>
+            </button>
+          </div>
+          {bookmarks.length === 0 ? (
+            <div className="text-[11px] text-slate-500">
+              尚無書籤，設定常用組合後點「收藏目前條件」即可一鍵重查。
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {bookmarks.map((b) => (
+                <span
+                  key={b.id}
+                  className="inline-flex max-w-full items-center gap-1 rounded-lg border border-slate-700/80 bg-[#090e19] px-2 py-1 text-[11px] text-slate-200"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleLoadBookmark(b)}
+                    className="truncate transition hover:text-cyan-300"
+                    title={b.label}
+                  >
+                    {b.label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteBookmark(b.id)}
+                    className="shrink-0 text-slate-500 hover:text-rose-400"
+                    title="刪除此書籤"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* 精簡版 Patreon 授權狀態卡片 */}
         <div
           className={`rounded-2xl border p-3 text-xs ${
@@ -1015,10 +1194,22 @@ export default function AdvancedExplorerPanel({
             )}
           </div>
 
-          {/* Base 統計指標條（4 格精簡排版） */}
+          {/* Base 統計指標條（4 格精簡排版 + 與上一步條件的 Step Delta 對比） */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-800/90 bg-[#090e19] px-3 py-2">
-              <div className="text-[11px] text-slate-400">Games 場數</div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Games 場數</span>
+                {result?.ok && result.base && prevSnapshot && (
+                  <span className="font-mono text-[10px] text-slate-500">
+                    {result.base.play_count - prevSnapshot.base.play_count >= 0
+                      ? "+"
+                      : ""}
+                    {(
+                      result.base.play_count - prevSnapshot.base.play_count
+                    ).toLocaleString()}
+                  </span>
+                )}
+              </div>
               <div className="mt-0.5 font-mono text-lg font-extrabold text-white">
                 {result?.ok
                   ? (result.base?.play_count || 0).toLocaleString()
@@ -1026,7 +1217,28 @@ export default function AdvancedExplorerPanel({
               </div>
             </div>
             <div className="rounded-xl border border-slate-800/90 bg-[#090e19] px-3 py-2">
-              <div className="text-[11px] text-slate-400">Avg Place 名次</div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Avg Place 名次</span>
+                {result?.ok &&
+                  result.base &&
+                  prevSnapshot &&
+                  (() => {
+                    const diff =
+                      result.base.avg_place - prevSnapshot.base.avg_place;
+                    if (Math.abs(diff) < 0.005) return null;
+                    return (
+                      <span
+                        className={`font-mono text-[10px] font-bold ${
+                          diff < 0 ? "text-emerald-400" : "text-rose-400"
+                        }`}
+                        title={`上一步：${prevSnapshot.base.avg_place.toFixed(2)}`}
+                      >
+                        {diff > 0 ? "+" : ""}
+                        {diff.toFixed(2)}
+                      </span>
+                    );
+                  })()}
+              </div>
               <div
                 className={`mt-0.5 font-mono text-lg font-extrabold ${
                   result?.ok && result.base
@@ -1040,7 +1252,28 @@ export default function AdvancedExplorerPanel({
               </div>
             </div>
             <div className="rounded-xl border border-slate-800/90 bg-[#090e19] px-3 py-2">
-              <div className="text-[11px] text-slate-400">Top 4 前四率</div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Top 4 前四率</span>
+                {result?.ok &&
+                  result.base &&
+                  prevSnapshot &&
+                  (() => {
+                    const diff =
+                      result.base.top4_rate - prevSnapshot.base.top4_rate;
+                    if (Math.abs(diff) < 0.05) return null;
+                    return (
+                      <span
+                        className={`font-mono text-[10px] font-bold ${
+                          diff > 0 ? "text-emerald-400" : "text-rose-400"
+                        }`}
+                        title={`上一步：${prevSnapshot.base.top4_rate.toFixed(1)}%`}
+                      >
+                        {diff > 0 ? "+" : ""}
+                        {diff.toFixed(1)}%
+                      </span>
+                    );
+                  })()}
+              </div>
               <div className="mt-0.5 font-mono text-lg font-extrabold text-sky-300">
                 {result?.ok && result.base
                   ? `${result.base.top4_rate.toFixed(1)}%`
@@ -1048,7 +1281,28 @@ export default function AdvancedExplorerPanel({
               </div>
             </div>
             <div className="rounded-xl border border-slate-800/90 bg-[#090e19] px-3 py-2">
-              <div className="text-[11px] text-slate-400">Win 吃雞率</div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Win 吃雞率</span>
+                {result?.ok &&
+                  result.base &&
+                  prevSnapshot &&
+                  (() => {
+                    const diff =
+                      result.base.win_rate - prevSnapshot.base.win_rate;
+                    if (Math.abs(diff) < 0.05) return null;
+                    return (
+                      <span
+                        className={`font-mono text-[10px] font-bold ${
+                          diff > 0 ? "text-emerald-400" : "text-rose-400"
+                        }`}
+                        title={`上一步：${prevSnapshot.base.win_rate.toFixed(1)}%`}
+                      >
+                        {diff > 0 ? "+" : ""}
+                        {diff.toFixed(1)}%
+                      </span>
+                    );
+                  })()}
+              </div>
               <div className="mt-0.5 font-mono text-lg font-extrabold text-amber-300">
                 {result?.ok && result.base
                   ? `${result.base.win_rate.toFixed(1)}%`
@@ -1056,6 +1310,28 @@ export default function AdvancedExplorerPanel({
               </div>
             </div>
           </div>
+
+          {prevSnapshot && (
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span className="truncate">
+                對比上一步：
+                <span className="ml-1 text-slate-300">
+                  {buildQueryLabel(prevSnapshot.filters)}
+                </span>
+                <span className="ml-1.5 font-mono text-slate-500">
+                  ({prevSnapshot.base.avg_place.toFixed(2)} 名)
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={handleUndoStep}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-300"
+              >
+                <Undo2 className="h-3 w-3" />
+                <span>返回上一步</span>
+              </button>
+            </div>
+          )}
         </section>
 
         {/* 錯誤 / Patreon 提示橫幅 */}
